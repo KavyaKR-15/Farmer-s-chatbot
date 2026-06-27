@@ -1,86 +1,213 @@
 import streamlit as st
 import os
+import speech_recognition as sr
 from dotenv import load_dotenv
 from groq import Groq
 from deep_translator import GoogleTranslator
 from gtts import gTTS
-import base64
+import re
 
-# ==============================
-# LOAD API KEY
-# ==============================
+# ==================================================
+# LOAD ENV VARIABLES
+# ==================================================
 load_dotenv()
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
+# ==================================================
+# STREAMLIT CONFIG
+# ==================================================
+st.set_page_config(
+    page_title="Farmer Voice Chatbot",
+    page_icon="🌾",
+    layout="centered"
+)
+
+# ==================================================
+# GROQ CLIENT
+# ==================================================
 client = Groq(api_key=GROQ_API_KEY)
 
-# ==============================
-# PAGE CONFIG
-# ==============================
-st.set_page_config(page_title="🌾 Farmer Chatbot", layout="centered")
+# ==================================================
+# LANGUAGE MAPS
+# ==================================================
+speech_lang_map = {
+    "English": "en-IN",
+    "Hindi": "hi-IN",
+    "Tamil": "ta-IN",
+    "Telugu": "te-IN",
+    "Kannada": "kn-IN"
+}
 
-st.title("🌾 Smart Farmer Chatbot")
-st.markdown("Ask your farming questions in **English or Tamil**")
+tts_lang_map = {
+    "English": "en",
+    "Hindi": "hi",
+    "Tamil": "ta",
+    "Telugu": "te",
+    "Kannada": "kn"
+}
 
-# ==============================
-# USER INPUT
-# ==============================
-user_input = st.text_input("Enter your question:")
+# ==================================================
+# SESSION STATE
+# ==================================================
+if "user_text" not in st.session_state:
+    st.session_state.user_text = ""
 
-# ==============================
-# FUNCTION: GET AI RESPONSE
-# ==============================
-def get_ai_response(prompt):
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = []
+
+# ==================================================
+# SIDEBAR
+# ==================================================
+st.sidebar.title("💬 Chat History")
+
+if st.sidebar.button("🗑 Clear History"):
+    st.session_state.chat_history = []
+
+if len(st.session_state.chat_history) == 0:
+    st.sidebar.write("No conversations yet")
+
+for chat in st.session_state.chat_history:
+    st.sidebar.markdown(f"**👨‍🌾 You:** {chat['question']}")
+    st.sidebar.markdown(f"**🤖 Bot:** {chat['answer']}")
+    st.sidebar.markdown("---")
+
+# ==================================================
+# FUNCTIONS
+# ==================================================
+def listen(language):
+    recognizer = sr.Recognizer()
     try:
-        response = client.chat.completions.create(
-            model="llama3-70b-8192",
-            messages=[
-                {"role": "system", "content": "You are a helpful agriculture expert."},
-                {"role": "user", "content": prompt}
-            ]
+        with sr.Microphone() as source:
+            st.info("🎤 Listening... Speak now")
+            audio = recognizer.listen(source, timeout=5)
+
+        text = recognizer.recognize_google(
+            audio,
+            language=speech_lang_map[language]
         )
-        return response.choices[0].message.content
-    except Exception as e:
-        return f"Error: {str(e)}"
+        return text
+    except:
+        return ""
 
-# ==============================
-# FUNCTION: TEXT TO SPEECH
-# ==============================
-def text_to_speech(text, lang='ta'):
-    tts = gTTS(text=text, lang=lang)
-    file_path = "output.mp3"
-    tts.save(file_path)
+def translate(text, source, target):
+    return GoogleTranslator(source=source, target=target).translate(text)
 
-    audio_file = open(file_path, "rb")
-    audio_bytes = audio_file.read()
-    return audio_bytes
+# Remove markdown symbols for clean TTS
+def clean_text_for_tts(text):
+    return re.sub(r'[*_`#]', '', text)
 
-# ==============================
-# PROCESS INPUT
-# ==============================
-if user_input:
-    with st.spinner("Thinking... 🌱"):
+# ==================================================
+# UI
+# ==================================================
+st.title("🌾 Voice-Based Farmer Assistance Chatbot")
 
-        # Detect language & translate to English
-        translated_input = GoogleTranslator(source='auto', target='en').translate(user_input)
+st.image("pngtree-happy-farmer-working-in-paddy-field-png-image_11949131.png", width=150)
 
-        # Get AI response
-        ai_response = get_ai_response(translated_input)
+language = st.selectbox(
+    "🌐 Select Language",
+    ["English", "Hindi", "Tamil", "Telugu", "Kannada"]
+)
 
-        # Translate back to Tamil
-        tamil_response = GoogleTranslator(source='en', target='ta').translate(ai_response)
+col1, col2 = st.columns(2)
 
-        # Clean unwanted symbols (**)
-        tamil_response = tamil_response.replace("**", "")
+with col1:
+    st.session_state.user_text = st.text_input(
+        "✍️ Or Type Your Question",
+        value=st.session_state.user_text
+    )
 
-    # ==============================
-    # DISPLAY OUTPUT
-    # ==============================
-    st.subheader("🌾 Answer:")
-    st.write(tamil_response)
+with col2:
+    if st.button("🎤 Speak"):
+        spoken_text = listen(language)
+        if spoken_text:
+            st.session_state.user_text = spoken_text
+            st.success(f"You said: {spoken_text}")
 
-    # ==============================
-    # AUDIO OUTPUT
-    # ==============================
-    audio_bytes = text_to_speech(tamil_response, lang='ta')
-    st.audio(audio_bytes, format='audio/mp3')
+# ==================================================
+# MAIN LOGIC
+# ==================================================
+if st.button("✅ Get Answer"):
+
+    if st.session_state.user_text.strip() == "":
+        st.warning("Please type or speak a question")
+
+    else:
+        col1, col2 = st.columns([1, 8])
+
+        with col1:
+            st.image("pngtree-happy-farmer-working-in-paddy-field-png-image_11949131.png", width=70)
+
+        with col2:
+            st.markdown("**👨‍🌾 Farmer:**")
+            st.write(st.session_state.user_text)
+
+        with st.spinner("🤖 Thinking..."):
+
+            # Translate to English
+            question_en = translate(
+                st.session_state.user_text,
+                speech_lang_map[language][:2],
+                "en"
+            )
+
+            # AI Response
+            response = client.chat.completions.create(
+                model="llama-3.1-8b-instant",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are an expert agricultural assistant. Give simple practical advice for Indian farmers."
+                    },
+                    {
+                        "role": "user",
+                        "content": question_en
+                    }
+                ]
+            )
+
+            answer_en = response.choices[0].message.content
+
+            # Translate back
+            if language == "English":
+                final_answer = answer_en
+            else:
+                final_answer = translate(
+                    answer_en,
+                    "en",
+                    tts_lang_map[language]
+                )
+
+            col1, col2 = st.columns([1, 8])
+
+            with col1:
+                st.image("pngtree-happy-farmer-working-in-paddy-field-png-image_11949131.png", width=70)
+
+            with col2:
+                st.markdown("**🤖 Farmer Assistant:**")
+                st.success(final_answer)
+
+            # Save history
+            st.session_state.chat_history.append({
+                "question": st.session_state.user_text,
+                "answer": final_answer
+            })
+
+            # TEXT TO SPEECH
+            try:
+                clean_text = clean_text_for_tts(final_answer)
+
+                tts = gTTS(
+                    text=clean_text,
+                    lang=tts_lang_map[language]
+                )
+                tts.save("response.mp3")
+                st.audio("response.mp3")
+
+            except:
+                st.warning("⚠ Unable to generate voice output.")
+
+# ==================================================
+# FOOTER
+# ==================================================
+st.markdown("---")
+st.caption("AI-Based Multilingual Voice Assistant for Farmers 🌾")
