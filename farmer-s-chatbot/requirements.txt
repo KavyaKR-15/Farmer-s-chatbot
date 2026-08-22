@@ -1,5 +1,0 @@
-streamlit
-groq
-deep-translator
-gtts
-python-dotenv
