@@ -1,5 +1,6 @@
 streamlit
 groq
 deep-translator
-gtts
+gTTs
+SpeechRecognition
 python-dotenv
