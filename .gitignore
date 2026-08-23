@@ -1,2 +1,6 @@
 key.env
+.env
+.streamlit/secrets.toml
 response.mp3
+__pycache__/
+*.pyc
