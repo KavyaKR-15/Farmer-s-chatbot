@@ -155,21 +155,27 @@ if st.button("✅ Get Answer"):
             )
 
             # AI Response
-            response = client.chat.completions.create(
-                model="llama-3.1-8b-instant",
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "You are an expert agricultural assistant. Give simple practical advice for Indian farmers."
-                    },
-                    {
-                        "role": "user",
-                        "content": question_en
-                    }
-                ]
-            )
-
-            answer_en = response.choices[0].message.content
+            try:
+                response = client.chat.completions.create(
+                     model="openai/gpt-oss-120b",
+                     messages=[
+                         {
+                             "role": "system",
+                             "content": "You are an expert agricultural assistant. Give simple practical advice for Indian farmers."
+                        },
+                        {
+                            "role": "user",
+                            "content": question_en
+                        }
+                    ],
+                    temperature=0.7,
+                    max_completion_tokens=1024
+                )
+                answer_en = response.choices[0].message.content
+            except Exception as e:
+                st.error(f"Groq API Error: {e}")
+                st.stop()
+            
 
             # Translate back
             if language == "English":
