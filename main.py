@@ -94,7 +94,16 @@ def listen(language):
         return ""
 
 def translate(text, source, target):
-    return GoogleTranslator(source=source, target=target).translate(text)
+    if not text or not text.strip():
+        return ""
+
+    if source == target:
+        return text
+
+    return GoogleTranslator(
+        source=source,
+        target=target
+    ).translate(text)
 
 # Remove markdown symbols for clean TTS
 def clean_text_for_tts(text):
@@ -147,12 +156,16 @@ if st.button("✅ Get Answer"):
 
         with st.spinner("🤖 Thinking..."):
 
+        
             # Translate to English
-            question_en = translate(
-                st.session_state.user_text,
-                speech_lang_map[language][:2],
-                "en"
-            )
+            if language == "English":
+                question_en = st.session_state.user_text
+            else:
+                question_en = translate(
+                    st.session_state.user_text,
+                    speech_lang_map[language][:2],
+                    "en"
+                )
 
             # AI Response
             try:
@@ -182,11 +195,18 @@ if st.button("✅ Get Answer"):
             if language == "English":
                 final_answer = answer_en
             else:
-                final_answer = translate(
-                    answer_en,
-                    "en",
-                    tts_lang_map[language]
-                )
+                try:
+                    if language == "English":
+                        final_answer = answer_en
+                    else:
+                        final_answer = translate(
+                            answer_en,
+                            "en",
+                            tts_lang_map[language]
+                        )
+                except Exception as e:
+                    st.warning(f"Translation failed. Showing English response instead.")
+                    final_answer = answer_en
 
             col1, col2 = st.columns([1, 8])
 
