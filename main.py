@@ -173,7 +173,8 @@ if st.button("✅ Get Answer"):
                 )
                 answer_en = response.choices[0].message.content
             except Exception as e:
-                st.error(f"Groq API Error: {e}")
+                st.error(f"Groq API Error: {type(e).__name__}")
+                st.error(str(e))
                 st.stop()
             
 
