@@ -4,7 +4,7 @@ An AI-powered multilingual chatbot designed to help farmers get information and 
 
 ## 🚀 Live Demo
 
-🔗 **Live Application:** https://farmer-s-chatbot.streamlit.app/
+🔗 **Live Application:** [YOUR_LIVE_LINK_HERE](https://farmer-s-chatbot.streamlit.app/)
 
 ## 🎥 How It Works
 
