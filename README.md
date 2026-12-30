@@ -6,6 +6,8 @@ An AI-powered multilingual chatbot designed to help farmers get information and 
 
 🔗 **Live Application:** [Open the website](https://farmer-s-chatbot.streamlit.app/)
 
+<img width="1917" height="868" alt="image" src="https://github.com/user-attachments/assets/59905c53-4dec-4451-9ddb-6e7ad4d9dd23" />
+
 ## 🎥 How It Works
 
 The chatbot follows this pipeline:
