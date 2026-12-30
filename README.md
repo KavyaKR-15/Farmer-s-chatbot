@@ -4,7 +4,7 @@ An AI-powered multilingual chatbot designed to help farmers get information and 
 
 ## 🚀 Live Demo
 
-🔗 **Live Application:** [LIVE_LINK](https://farmer-s-chatbot.streamlit.app/)
+🔗 **Live Application:** [Open the website](https://farmer-s-chatbot.streamlit.app/)
 
 ## 🎥 How It Works
 
@@ -50,7 +50,7 @@ Users can communicate with the chatbot in multiple Indian languages and receive 
 ```text
 Farmer-s-chatbot/
 │
-├── app.py
+├── main.py
 ├── requirements.txt
 ├── README.md
 ├── .gitignore
